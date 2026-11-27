@@ -1,0 +1,9 @@
+{
+  "remote_agent_runtime_id": "projects/479920624584/locations/us-east1/reasoningEngines/6638788536348704768",
+  "sandbox_resource_name": "projects/479920624584/locations/us-east1/reasoningEngines/6638788536348704768/sandboxEnvironments/4330547492274831360",
+  "deployment_target": "agent_runtime",
+  "is_a2a": true,
+  "agent_directory": "app",
+  "deployment_timestamp": "2026-11-27T13:40:38.842948+00:00",
+  "language": "python"
+}
