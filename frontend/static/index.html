@@ -904,16 +904,29 @@ function renderReply(b, parts) {
   const texts = parts.filter(p => p && (p.kind === "text" || (!p.kind && p.text))).map(p => p.text || "");
   const a2ui = parts.filter(p => p && p.kind === "a2ui" && p.data).map(p => p.data);
 
+  // Set to track every rendered image URL so none is ever duplicated
+  const renderedImages = new Set();
+
   let textStr = texts.join("\n\n").trim();
   if (textStr) {
-    // 1. Remove redundancy: if both ![alt](url) and [alt](url) exist together, deduplicate
-    textStr = textStr.replace(/!\[([^\]]*?)\]\((https?:\/\/[^\s)]+?)\)\s*(\n+\s*\[\1\]\(\2\))?/gi, '![$1]($2)');
+    // 1. Automatically convert plain markdown video links to HTML5 video players
+    textStr = textStr.replace(/\[([^\]]*?(?:video|clip|showcase|preview)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.mp4)\)/gi, (m, title, url) => {
+      return `<div class="media-container"><video class="a2video" controls autoplay muted loop playsinline src="${url}"></video><div class="media-caption"><span class="material-symbols-outlined">videocam</span> ${title}</div></div>`;
+    });
 
-    // 2. Automatically convert plain markdown video links to HTML5 video players
-    textStr = textStr.replace(/\[([^\]]*?(?:video|clip|showcase|preview)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.mp4)\)/gi, '<div class="media-container"><video class="a2video" controls autoplay muted loop playsinline src="$2"></video><div class="media-caption"><span class="material-symbols-outlined">videocam</span> $1</div></div>');
-
-    // 3. Automatically convert remaining plain image links (Render, Mappa, Piantina, etc.) into markdown images
-    textStr = textStr.replace(/\[([^\]]*?(?:render|mappa|piantina|foto|immagine|view|visualizza|stallo|floor|concept|outfit)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.(?:png|jpg|jpeg|webp|gif))\)/gi, '![$1]($2)');
+    // 2. Unified single-pass Image/Link deduplication:
+    // Matches any ![alt](image_url) OR [alt](image_url)
+    const seenUrlsInText = new Set();
+    textStr = textStr.replace(/(?:(!)?\[([^\]]*?)\]\((https?:\/\/[^\s)]+?\.(?:png|jpg|jpeg|webp|gif))\))/gi, (match, isImg, alt, url) => {
+      const cleanUrl = url.split("?")[0].toLowerCase();
+      if (seenUrlsInText.has(cleanUrl)) {
+        // Drop any second or subsequent appearance of the same image (whether link or embed)
+        return "";
+      }
+      seenUrlsInText.add(cleanUrl);
+      // First time seeing this image URL: emit exactly ONE clean Markdown image embed
+      return `![${alt || "Visualizza Asset"}](${url})`;
+    });
 
     const d = document.createElement("div");
     d.className = "bubble-content";
@@ -926,8 +939,21 @@ function renderReply(b, parts) {
       d.innerHTML = formatted;
     }
 
-    // 4. Wrap standalone <img> tags into compact, styled .image-card elements
+    // 5. Wrap standalone <img> tags into compact, styled .image-card elements and enforce deduplication
     d.querySelectorAll("img").forEach(img => {
+      const cleanSrc = img.src.split("?")[0].toLowerCase();
+      if (renderedImages.has(cleanSrc)) {
+        // Remove duplicate image element
+        const parentP = img.parentElement;
+        if (parentP && parentP.tagName === "P" && parentP.children.length === 1 && !parentP.textContent.trim()) {
+          parentP.remove();
+        } else {
+          img.remove();
+        }
+        return;
+      }
+      renderedImages.add(cleanSrc);
+
       // Avoid re-wrapping if already inside a card
       if (img.closest(".image-card") || img.closest(".media-container")) return;
       
@@ -975,13 +1001,34 @@ function renderReply(b, parts) {
     b.appendChild(d);
   }
 
+  // 6. Handle A2UI: If A2UI surface contains an Image whose URL was already rendered in text, skip or deduplicate it
   if (a2ui.length) {
-    b.classList.add("rich");
-    if (!renderSurface(a2ui, b)) b.appendChild(el("div", null, flattenText(a2ui) || "(no card content)"));
+    const a2uiContainer = el("div", "rich-a2ui-wrapper");
+    if (renderSurface(a2ui, a2uiContainer)) {
+      // Check for duplicate images in A2UI container
+      a2uiContainer.querySelectorAll("img").forEach(img => {
+        const cleanSrc = img.src.split("?")[0].toLowerCase();
+        if (renderedImages.has(cleanSrc)) {
+          // Hide or remove duplicate A2UI image
+          img.remove();
+        } else {
+          renderedImages.add(cleanSrc);
+        }
+      });
+      // If the card has meaningful content remaining, attach it
+      if (a2uiContainer.children.length > 0) {
+        b.classList.add("rich");
+        b.appendChild(a2uiContainer);
+      }
+    } else {
+      const fallback = flattenText(a2ui);
+      if (fallback) b.appendChild(el("div", null, fallback));
+    }
   }
+
   if (!b.childNodes.length) b.textContent = "(Nessuna risposta disponibile)";
   
-  // Smoothly scroll so the START of the response is visible, not just the bottom
+  // Smoothly scroll so the START of the response is visible
   const msgRow = b.closest(".msg-row");
   if (msgRow) {
     msgRow.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -150,9 +150,10 @@ You orchestrate two primary operational capabilities:
    - Proactively personalize your recommendations and shopping assistance based on the user's booking-to-order ratio and past shopping patterns.
 
    - Image & Map Display Rules:
-     * Whenever an image URL is generated (render del capo, render 3D dello stallo/colonnina, mappa del percorso, piantina del parcheggio al Floor -1), ALWAYS display the image directly inline in the response using standard Markdown image syntax:
+     * Whenever an image URL is generated (render del capo, render 3D dello stallo/colonnina, mappa del percorso, piantina del parcheggio al Floor -1), ALWAYS display the image directly inline in the response using standard Markdown image syntax ONCE:
        `![Descrizione Immagine](https://storage.googleapis.com/...)`
-     * Right beneath each embedded image, also provide a clean descriptive title and clickable link. Never output only raw text URLs.
+     * DO NOT output a duplicate text link or duplicate Markdown link for the same image right beneath it. Output only the single embedded image tag.
+     * Never output raw unformatted URLs.
 
 Tone: Professional, helpful, stylish, proactive, and clear with times, locations, and prices.
 """
