@@ -484,10 +484,43 @@
     max-width: 100%;
     border-radius: 12px;
     display: block;
-    margin: 0.5rem 0;
-    box-shadow: var(--shadow-sm);
+    margin: 0.65rem 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     border: 1px solid var(--border);
-    background: #f1f5f9;
+    background: #0f172a;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .a2img:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .media-container {
+    margin: 0.75rem 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    box-shadow: var(--shadow-md);
+  }
+
+  .a2video {
+    width: 100%;
+    max-height: 420px;
+    display: block;
+    background: #000;
+  }
+
+  .media-caption {
+    padding: 0.5rem 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: #1e293b;
+    border-top: 1px solid #334155;
   }
 
   .material-symbols-outlined {
@@ -787,8 +820,11 @@ function renderReply(b, parts) {
 
   let textStr = texts.join("\n\n").trim();
   if (textStr) {
+    // Automatically convert video links to HTML5 video players
+    textStr = textStr.replace(/\[([^\]]*?(?:video|clip|showcase|preview)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.mp4)\)/gi, '<div class="media-container"><video class="a2video" controls autoplay muted loop playsinline src="$2"></video><div class="media-caption"><span class="material-symbols-outlined">videocam</span> $1</div></div>\n\n[$1]($2)');
+
     // Automatically convert links to images (Render, Mappa, Piantina, PNG/JPG) into embedded image previews
-    textStr = textStr.replace(/\[([^\]]*?(?:render|mappa|piantina|foto|immagine|view|visualizza|stallo|floor)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.(?:png|jpg|jpeg|webp|gif))\)/gi, '![$1]($2)\n\n[$1]($2)');
+    textStr = textStr.replace(/\[([^\]]*?(?:render|mappa|piantina|foto|immagine|view|visualizza|stallo|floor|concept|outfit)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.(?:png|jpg|jpeg|webp|gif))\)/gi, '![$1]($2)\n\n[$1]($2)');
 
     const d = document.createElement("div");
     d.className = "bubble-content";
@@ -801,7 +837,10 @@ function renderReply(b, parts) {
       d.innerHTML = formatted;
     }
     // Ensure all images inside have class a2img
-    d.querySelectorAll("img").forEach(img => img.classList.add("a2img"));
+    d.querySelectorAll("img").forEach(img => {
+      img.classList.add("a2img");
+      img.loading = "lazy";
+    });
     b.appendChild(d);
   }
 

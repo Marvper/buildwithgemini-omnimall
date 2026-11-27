@@ -298,7 +298,11 @@ Su richiesta dell'utente:
   * **Frame di branding**: Overlay elegante "Omnimall Milano · AI Concierge".
   * **Flussi mostrati dall'inizio alla fine**:
     1. *Directory & Catalog Lookup*: Richiesta su brand e capi del Floor 2 (esplorazione piano, stock boutique Gucci e Prada da Firestore, dettagli capi e prezzi).
-    2. *Smart Concierge Multi-Tool Action*: Prenotazione simultanea stallo Smart Parking con ricarica rapida EV al Floor -1, generazione del blueprint architetturale scuro della mappa, render 3D dello stallo e blocco in camerino del capo desiderato per 2 ore con salvataggio dell'ordine in database Firestore.
-  * **File generato**: `/config/Desktop/BuildWithGemini/omnimall_agent_demo.webm` (durata: ~44s, dimensione: 1.1 MB).
+- **[2026-11-27 14:41 UTC]**: Pubblicato il repository del progetto su GitHub personale (`Marvper`):
+  * **Repository**: [`https://github.com/Marvper/buildwithgemini-omnimall`](https://github.com/Marvper/buildwithgemini-omnimall)
+  * **Visibilità**: Public (conforme con prefisso `buildwithgemini-` per gallery e swag desk).
+  * **Scansione di sicurezza**: Secret scan superato con successo (nessuna credenziale, token o file sensibile tracciato).
+  * **Form di Submission Pre-compilato**: Generato il link al Google Form con URL repo, titolo dell'agente e descrizione pre-compilati per la richiesta dello swag e l'inserimento nella gallery ufficiale.
+
 
 

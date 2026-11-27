@@ -8,7 +8,7 @@ import google.auth.transport.requests
 import requests
 from google import genai
 from google.cloud import storage
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from app.database import PROJECT_ID, get_db
 
 from dotenv import load_dotenv
@@ -144,10 +144,10 @@ def generate_parking_and_ev_photorealistic_render(slot_id: str, has_ev: bool) ->
     try:
         genai_client = genai.Client(vertexai=True, project=PROJECT_ID, location="us-central1")
         prompt = (
-            f"High-end luxury architectural photography of an ultra-modern underground smart parking stall '{slot_id}' in Milan high-fashion shopping center. "
-            f"Mirror-finish dark gray polished concrete floor with illuminated minimalist neon floor boundary lines, warm architectural ambient spotlighting, "
-            f"{'integrated sleek matte black and brushed aluminum EV ultra-fast charging pillar with illuminated emerald LED status indicator and premium braided cable,' if has_ev else 'clean VIP reserved bay with brushed aluminum detailing,'} "
-            f"minimalist digital typography display showing '{slot_id} RESERVED', luxury aesthetic, architectural digest style, 8k resolution, clean modern interior."
+            f"Hyperrealistic editorial architectural photography of reserved luxury underground parking bay '{slot_id}' in Milan high-end shopping galleria. "
+            f"Pristine dark charcoal polished epoxy floor with razor-sharp ambient LED recessed floor guidelines, soft warm architectural ceiling spotlights, "
+            f"{'ultra-sleek minimalist Porsche/Tesla style matte black EV hyper-charger column with glowing emerald green status bar and premium charging cable,' if has_ev else 'clean VIP executive parking stall with brushed titanium wall stanchions,'} "
+            f"discreet digital LED panel overhead displaying '{slot_id} - RESERVED', elegant concrete and warm walnut architectural wall panels, Hasselblad medium format photography, depth of field, 8k photo, clean realistic interior, no cartoon, no CGI artifacts."
         )
         result = genai_client.models.generate_content(
             model="gemini-2.5-flash-image",

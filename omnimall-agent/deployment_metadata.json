@@ -4,6 +4,6 @@
   "deployment_target": "agent_runtime",
   "is_a2a": true,
   "agent_directory": "app",
-  "deployment_timestamp": "2026-11-27T13:40:38.842948+00:00",
+  "deployment_timestamp": "2026-11-27T16:49:30.402786+00:00",
   "language": "python"
 }
