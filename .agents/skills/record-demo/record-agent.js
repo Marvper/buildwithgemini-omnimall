@@ -420,11 +420,32 @@ Options:
     await page.waitForTimeout(500);
     await chatInput.pressSequentially(query, { delay: options.typingDelay });
     await page.waitForTimeout(800);
-    console.log('Sending message...');
+    console.log(`Sending message... waiting up to ${options.waitMs / 1000}s for response...`);
     await chatInput.press('Enter');
 
-    console.log(`Waiting ${options.waitMs / 1000}s for response...`);
-    await page.waitForTimeout(options.waitMs);
+    // Wait dynamically for typing indicator to disappear and response content to arrive
+    const startTime = Date.now();
+    let received = false;
+    while (Date.now() - startTime < options.waitMs) {
+      await page.waitForTimeout(1000);
+      const isDone = await page.evaluate(() => {
+        const typing = document.querySelector('.typing-indicator');
+        const rows = document.querySelectorAll('.msg-row.agent');
+        if (rows.length === 0) return false;
+        const lastRow = rows[rows.length - 1];
+        const bubble = lastRow.querySelector('.bubble');
+        if (!bubble) return false;
+        // Check if typing indicator is gone and bubble has text or card
+        return !typing && bubble.innerText.trim().length > 10;
+      });
+      if (isDone) {
+        received = true;
+        break;
+      }
+    }
+    // Pause briefly to let the user read the reply and view the cards
+    console.log(received ? 'Response received!' : 'Wait timeout reached.');
+    await page.waitForTimeout(5000);
   }
 
   // Hold on the final reply so the video doesn't cut off abruptly.

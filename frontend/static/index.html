@@ -480,19 +480,104 @@
   .a2text.a2-caption { font-size: 0.82rem; color: var(--text-secondary); }
   .a2divider { border: none; border-top: 1px solid var(--border); margin: 0.6rem 0; width: 100%; }
 
+  .bubble {
+    display: inline-block;
+    padding: 1.1rem 1.35rem;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-size: 0.93rem;
+    line-height: 1.6;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    word-break: break-word;
+  }
+
+  .msg-row.user .bubble {
+    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+    color: #ffffff;
+    border: none;
+    border-top-right-radius: 4px;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
+  }
+
+  .msg-row.agent .bubble {
+    border-top-left-radius: 4px;
+    background: #ffffff;
+    border-left: 3px solid var(--accent);
+  }
+
+  /* Compact Image Card Container */
+  .image-card {
+    margin: 0.85rem 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    display: flex;
+    flex-direction: column;
+    max-width: 580px;
+  }
+
+  .image-card img.a2img {
+    width: 100%;
+    max-height: 270px;
+    object-fit: cover;
+    display: block;
+    margin: 0;
+    border-radius: 0;
+    border: none;
+    background: #0f172a;
+    transition: transform 0.25s ease;
+  }
+
+  .image-card:hover img.a2img {
+    transform: scale(1.015);
+  }
+
+  .image-card-footer {
+    padding: 0.5rem 0.85rem;
+    background: #131c2e;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: #94a3b8;
+  }
+
+  .image-card-title {
+    font-weight: 600;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .image-card-link {
+    color: #38bdf8;
+    text-decoration: none;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .image-card-link:hover {
+    text-decoration: underline;
+  }
+
   .a2img {
     max-width: 100%;
+    max-height: 270px;
+    object-fit: cover;
     border-radius: 12px;
     display: block;
     margin: 0.65rem 0;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     border: 1px solid var(--border);
     background: #0f172a;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .a2img:hover {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   }
 
   .media-container {
@@ -502,11 +587,12 @@
     background: #0f172a;
     border: 1px solid #1e293b;
     box-shadow: var(--shadow-md);
+    max-width: 580px;
   }
 
   .a2video {
     width: 100%;
-    max-height: 420px;
+    max-height: 280px;
     display: block;
     background: #000;
   }
@@ -820,11 +906,14 @@ function renderReply(b, parts) {
 
   let textStr = texts.join("\n\n").trim();
   if (textStr) {
-    // Automatically convert video links to HTML5 video players
-    textStr = textStr.replace(/\[([^\]]*?(?:video|clip|showcase|preview)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.mp4)\)/gi, '<div class="media-container"><video class="a2video" controls autoplay muted loop playsinline src="$2"></video><div class="media-caption"><span class="material-symbols-outlined">videocam</span> $1</div></div>\n\n[$1]($2)');
+    // 1. Remove redundancy: if both ![alt](url) and [alt](url) exist together, deduplicate
+    textStr = textStr.replace(/!\[([^\]]*?)\]\((https?:\/\/[^\s)]+?)\)\s*(\n+\s*\[\1\]\(\2\))?/gi, '![$1]($2)');
 
-    // Automatically convert links to images (Render, Mappa, Piantina, PNG/JPG) into embedded image previews
-    textStr = textStr.replace(/\[([^\]]*?(?:render|mappa|piantina|foto|immagine|view|visualizza|stallo|floor|concept|outfit)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.(?:png|jpg|jpeg|webp|gif))\)/gi, '![$1]($2)\n\n[$1]($2)');
+    // 2. Automatically convert plain markdown video links to HTML5 video players
+    textStr = textStr.replace(/\[([^\]]*?(?:video|clip|showcase|preview)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.mp4)\)/gi, '<div class="media-container"><video class="a2video" controls autoplay muted loop playsinline src="$2"></video><div class="media-caption"><span class="material-symbols-outlined">videocam</span> $1</div></div>');
+
+    // 3. Automatically convert remaining plain image links (Render, Mappa, Piantina, etc.) into markdown images
+    textStr = textStr.replace(/\[([^\]]*?(?:render|mappa|piantina|foto|immagine|view|visualizza|stallo|floor|concept|outfit)[^\]]*?)\]\((https?:\/\/[^\s)]+?\.(?:png|jpg|jpeg|webp|gif))\)/gi, '![$1]($2)');
 
     const d = document.createElement("div");
     d.className = "bubble-content";
@@ -836,11 +925,53 @@ function renderReply(b, parts) {
         .replace(/\n/g, '<br>');
       d.innerHTML = formatted;
     }
-    // Ensure all images inside have class a2img
+
+    // 4. Wrap standalone <img> tags into compact, styled .image-card elements
     d.querySelectorAll("img").forEach(img => {
-      img.classList.add("a2img");
-      img.loading = "lazy";
+      // Avoid re-wrapping if already inside a card
+      if (img.closest(".image-card") || img.closest(".media-container")) return;
+      
+      const card = document.createElement("div");
+      card.className = "image-card";
+      
+      const imgClone = img.cloneNode(true);
+      imgClone.className = "a2img";
+      imgClone.loading = "lazy";
+      
+      const footer = document.createElement("div");
+      footer.className = "image-card-footer";
+      
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "image-card-title";
+      const icon = document.createElement("span");
+      icon.className = "material-symbols-outlined";
+      const altText = (img.alt || "Visualizza Dettaglio").toLowerCase();
+      icon.textContent = altText.includes("mappa") || altText.includes("pianta") ? "map" : (altText.includes("stallo") || altText.includes("ev") ? "local_parking" : "photo_camera");
+      titleSpan.appendChild(icon);
+      titleSpan.appendChild(document.createTextNode(img.alt || "Asset Grafico"));
+      
+      const link = document.createElement("a");
+      link.className = "image-card-link";
+      link.href = img.src;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.innerHTML = '<span>Apri full HD</span> <span class="material-symbols-outlined" style="font-size:1rem;">open_in_new</span>';
+      
+      footer.appendChild(titleSpan);
+      footer.appendChild(link);
+      
+      card.appendChild(imgClone);
+      card.appendChild(footer);
+      
+      // If the parent is a paragraph containing only this image, replace the paragraph
+      const parentP = img.parentElement;
+      if (parentP && parentP.tagName === "P" && parentP.children.length === 1 && !parentP.textContent.trim()) {
+        parentP.replaceWith(card);
+      } else {
+        img.replaceWith(card);
+      }
     });
+
     b.appendChild(d);
   }
 
@@ -849,7 +980,14 @@ function renderReply(b, parts) {
     if (!renderSurface(a2ui, b)) b.appendChild(el("div", null, flattenText(a2ui) || "(no card content)"));
   }
   if (!b.childNodes.length) b.textContent = "(Nessuna risposta disponibile)";
-  log.scrollTop = log.scrollHeight;
+  
+  // Smoothly scroll so the START of the response is visible, not just the bottom
+  const msgRow = b.closest(".msg-row");
+  if (msgRow) {
+    msgRow.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    log.scrollTop = log.scrollHeight;
+  }
 }
 
 // Submit handler

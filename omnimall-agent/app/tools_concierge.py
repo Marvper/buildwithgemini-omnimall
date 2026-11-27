@@ -34,120 +34,39 @@ def _upload_image_bytes(image_bytes: bytes, prefix: str = "img") -> Optional[str
 
 
 def generate_parking_blueprint_image(slot_id: str, zone: str, has_ev: bool) -> Optional[str]:
-    """Generates an elegant, high-resolution architectural 2D blueprint map of Floor -1 Smart Parking."""
-    try:
-        font_bold = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
-        font_reg = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
-        try:
-            f_title = ImageFont.truetype(font_bold, 24)
-            f_sub = ImageFont.truetype(font_reg, 13)
-            f_h2 = ImageFont.truetype(font_bold, 15)
-            f_badge = ImageFont.truetype(font_bold, 12)
-            f_slot_name = ImageFont.truetype(font_bold, 16)
-            f_slot_status = ImageFont.truetype(font_bold, 12)
-            f_detail_h = ImageFont.truetype(font_bold, 14)
-            f_detail = ImageFont.truetype(font_reg, 13)
-        except Exception:
-            f_title = f_sub = f_h2 = f_badge = f_slot_name = f_slot_status = f_detail_h = f_detail = ImageFont.load_default()
-
-        W, H = 1000, 620
-        img = Image.new("RGB", (W, H), color="#0b0f19")
-        draw = ImageDraw.Draw(img)
-
-        # Subtle floor grid lines
-        for x in range(0, W, 40):
-            draw.line([(x, 0), (x, H)], fill="#111827", width=1)
-        for y in range(0, H, 40):
-            draw.line([(0, y), (W, y)], fill="#111827", width=1)
-
-        # Header Bar (Luxury Dark Slate)
-        draw.rounded_rectangle([(30, 25), (W-30, 95)], radius=12, fill="#131c2e", outline="#1e293b", width=1)
-        draw.text((50, 40), "OMNIMALL MILANO", fill="#c59b27", font=f_title)
-        draw.text((280, 44), "·  Floor -1 Smart Parking & Phygital Logistics", fill="#94a3b8", font=f_title)
-        draw.text((50, 72), "PIANTA TECNICA NAVIGAZIONE INTERRATO  |  EV FAST CHARGING HUB  |  VARCO AUTOMATIZZATO VIA DANTE", fill="#64748b", font=f_sub)
-
-        # Status Badge in top right
-        draw.rounded_rectangle([(W-210, 40), (W-50, 75)], radius=8, fill="#064e3b", outline="#10b981", width=1)
-        draw.text((W-195, 48), "LIVE HUB ACTIVE", fill="#34d399", font=f_badge)
-
-        # Left Column: Standard VIP Bays (3 bays)
-        draw.rounded_rectangle([(30, 115), (480, 350)], radius=14, fill="#111827", outline="#1f2937", width=1)
-        draw.text((50, 130), "SETTORE NORD: VIP & EXECUTIVE PARKING", fill="#f8fafc", font=f_h2)
-        draw.text((50, 152), "Accesso rapido ascensori panoramici e Luxury Suites", fill="#64748b", font=f_sub)
-
-        for i in range(3):
-            s_name = f"SLOT-A0{i+1}"
-            is_active = (s_name == slot_id)
-            sx = 50 + i * 138
-            sy = 180
-            bg_col = "#312e81" if is_active else "#1f2937"
-            border_col = "#6366f1" if is_active else "#374151"
-            draw.rounded_rectangle([(sx, sy), (sx + 125, sy + 145)], radius=10, fill=bg_col, outline=border_col, width=2 if is_active else 1)
-            draw.text((sx + 16, sy + 20), s_name, fill="#ffffff" if is_active else "#cbd5e1", font=f_slot_name)
-            status_text = "★ RISERVATO" if is_active else "Disponibile"
-            status_col = "#a5b4fc" if is_active else "#9ca3af"
-            draw.text((sx + 16, sy + 50), status_text, fill=status_col, font=f_slot_status)
-            draw.text((sx + 16, sy + 110), "Standard Bay", fill="#6b7280", font=f_sub)
-
-        # Right Column: Green EV Fast Charging Bays
-        draw.rounded_rectangle([(510, 115), (W-30, 350)], radius=14, fill="#06251f", outline="#047857", width=1)
-        draw.text((530, 130), "SETTORE SUD: EV ULTRA-FAST CHARGING (60-150 kW)", fill="#34d399", font=f_h2)
-        draw.text((530, 152), "Colonnine Combo CCS2 integrate con monitoraggio smart", fill="#6ee7b7", font=f_sub)
-
-        for i in range(3):
-            s_name = f"SLOT-EV-0{i+1}"
-            is_active = (s_name == slot_id or (has_ev and i == 0 and "EV" not in slot_id))
-            sx = 530 + i * 140
-            sy = 180
-            bg_col = "#065f46" if is_active else "#043729"
-            border_col = "#10b981" if is_active else "#065f46"
-            draw.rounded_rectangle([(sx, sy), (sx + 125, sy + 145)], radius=10, fill=bg_col, outline=border_col, width=2 if is_active else 1)
-            draw.text((sx + 14, sy + 20), s_name, fill="#ffffff", font=f_slot_name)
-            draw.text((sx + 14, sy + 48), "⚡ 150 kW CCS2", fill="#6ee7b7", font=f_sub)
-            status_text = "★ ASSEGNATO" if is_active else "Disponibile"
-            status_col = "#facc15" if is_active else "#34d399"
-            draw.text((sx + 14, sy + 75), status_text, fill=status_col, font=f_slot_status)
-            draw.text((sx + 14, sy + 110), "Smart Bay EV", fill="#a7f3d0", font=f_sub)
-
-        # Bottom Section: Connected Access & Elevators Hub
-        draw.rounded_rectangle([(30, 370), (W-30, H-25)], radius=14, fill="#131c2e", outline="#1e293b", width=1)
-        draw.text((50, 388), f"DETTAGLI ASSEGNAZIONE: STALLO {slot_id}  ·  CONFERMA DIGITALE PHYGITAL", fill="#38bdf8", font=f_detail_h)
-
-        # 3 Column breakdown for Mall Access
-        draw.rounded_rectangle([(50, 420), (330, H-45)], radius=10, fill="#1e293b", outline="#334155", width=1)
-        draw.text((65, 435), "🛗 Ascensore Ovest (Varco 1)", fill="#f8fafc", font=f_detail_h)
-        draw.text((65, 465), "• Piano 0: Beauty & Fragrances", fill="#94a3b8", font=f_detail)
-        draw.text((65, 490), "  (Sephora, Kiko, Jo Malone)", fill="#64748b", font=f_sub)
-        draw.text((65, 520), "• Uscita pedonale Via Dante", fill="#cbd5e1", font=f_detail)
-
-        draw.rounded_rectangle([(355, 420), (635, H-45)], radius=10, fill="#1e293b", outline="#334155", width=1)
-        draw.text((370, 435), "🛗 Ascensore Panoramico Est", fill="#f8fafc", font=f_detail_h)
-        draw.text((370, 465), "• Piano 2: Luxury Fashion Hub", fill="#facc15", font=f_detail)
-        draw.text((370, 490), "  (Gucci, Prada, Saint Laurent)", fill="#ca8a04", font=f_sub)
-        draw.text((370, 520), "• Camerini Digitali & Suite VIP", fill="#cbd5e1", font=f_detail)
-
-        draw.rounded_rectangle([(660, 420), (W-50, H-45)], radius=10, fill="#1e293b", outline="#334155", width=1)
-        draw.text((675, 435), "🚗 Varco Veicolare ZTL", fill="#f8fafc", font=f_detail_h)
-        draw.text((675, 465), "• Lettore targa automatizzato", fill="#94a3b8", font=f_detail)
-        draw.text((675, 490), "• Telepass & Omnimall App Pass", fill="#64748b", font=f_sub)
-        draw.text((675, 520), "• Ricarica EV: attiva 2 ore", fill="#34d399", font=f_detail)
-
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        return _upload_image_bytes(buf.getvalue(), prefix="parking_map")
-    except Exception:
-        return None
-
-
-def generate_parking_and_ev_photorealistic_render(slot_id: str, has_ev: bool) -> Optional[str]:
-    """Generates a photorealistic AI 3D concept render of the reserved smart parking stall and charging station."""
+    """Generates an ultra-clean, modern, high-resolution architectural top-down CAD blueprint map of Floor -1 Smart Parking."""
     try:
         genai_client = genai.Client(vertexai=True, project=PROJECT_ID, location="us-central1")
         prompt = (
-            f"Hyperrealistic editorial architectural photography of reserved luxury underground parking bay '{slot_id}' in Milan high-end shopping galleria. "
-            f"Pristine dark charcoal polished epoxy floor with razor-sharp ambient LED recessed floor guidelines, soft warm architectural ceiling spotlights, "
-            f"{'ultra-sleek minimalist Porsche/Tesla style matte black EV hyper-charger column with glowing emerald green status bar and premium charging cable,' if has_ev else 'clean VIP executive parking stall with brushed titanium wall stanchions,'} "
-            f"discreet digital LED panel overhead displaying '{slot_id} - RESERVED', elegant concrete and warm walnut architectural wall panels, Hasselblad medium format photography, depth of field, 8k photo, clean realistic interior, no cartoon, no CGI artifacts."
+            f"Top-down architectural CAD blueprint floor plan schematic of luxury underground smart parking Floor -1 in Milan shopping mall. "
+            f"Ultra-clean minimalist technical floor plan layout, deep slate navy blue background (#0f172a), crisp white and electric cyan vector walls and bays, "
+            f"distinct highlighted parking stall '{slot_id}' marked with gold indicator star and label 'RESERVED {slot_id}', "
+            f"dedicated EV charging hub with green charging lightning bolt symbols, clearly marked panoramic elevator lobby, entrance ramp from Via Dante, "
+            f"legend box in corner with clean Swiss modernist architectural typography 'OMNIMALL MILANO - FLOOR -1 SMART PARKING', sharp vector graphic, 4k resolution, no blur, architectural digest style."
+        )
+        result = genai_client.models.generate_content(
+            model="gemini-2.5-flash-image",
+            contents=prompt,
+        )
+        if result.candidates and result.candidates[0].content:
+            for part in result.candidates[0].content.parts:
+                if part.inline_data and part.inline_data.data:
+                    return _upload_image_bytes(part.inline_data.data, prefix="parking_map")
+    except Exception:
+        pass
+    return None
+
+
+def generate_parking_and_ev_photorealistic_render(slot_id: str, has_ev: bool) -> Optional[str]:
+    """Generates a hyperrealistic commercial architectural 3D photograph of the reserved smart parking stall and charging station."""
+    try:
+        genai_client = genai.Client(vertexai=True, project=PROJECT_ID, location="us-central1")
+        prompt = (
+            f"Hyperrealistic commercial architectural photography of reserved luxury underground parking stall '{slot_id}' inside high-end Milan Galleria. "
+            f"A sleek matte-black EV supercharger station with a glowing emerald green vertical LED status light bar and clean digital touchscreen, "
+            f"dark mirror-like polished terrazzo concrete floor reflecting soft warm recessed architectural ceiling spotlights, "
+            f"fluted warm walnut wood architectural wall paneling behind with an elegant minimalist brushed titanium sign reading '{slot_id} RESERVED', "
+            f"contemporary luxury retail environment, crisp focus, stunning architectural lighting, Hasselblad medium format photo, 8k resolution, photorealistic, pristine interior."
         )
         result = genai_client.models.generate_content(
             model="gemini-2.5-flash-image",
